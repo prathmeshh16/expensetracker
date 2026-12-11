@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nimbus — Expense Tracker</title>
+  <style>
+    * { box-sizing:border-box; }
+    :root { color-scheme:light; --text:#17172b; --muted:#68697e; --page:linear-gradient(135deg,#fff8ed,#f7f2ff); --card:rgba(255,255,255,.9); --line:#e7e4ef; --purple:#635bff; --soft:rgba(99,91,255,.08); --shadow:0 18px 48px rgba(47,43,108,.08); }
+    [data-theme="dark"] { color-scheme:dark; --text:#f3f2ff; --muted:#b2b2c8; --page:linear-gradient(135deg,#171523,#171a2b 55%,#211b2a); --card:#222237; --line:#3a3a54; --soft:rgba(153,145,255,.13); --shadow:0 18px 48px rgba(0,0,0,.28); }
+    body { margin:0; min-height:100vh; padding:24px; color:var(--text); background:var(--page); font-family:Arial,sans-serif; transition:background .25s,color .25s; }
+    button,input,select { font:inherit; }
+    :focus-visible { outline:3px solid #9d99ff; outline-offset:3px; }
+    .site-header { max-width:1100px; margin:0 auto; }
+    .nav { position:relative; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:8px 12px 8px 18px; border:1px solid var(--line); border-radius:999px; background:var(--card); box-shadow:0 8px 30px rgba(41,42,88,.07); }
+    .brand { display:inline-flex; align-items:center; gap:10px; color:var(--text); text-decoration:none; font-size:18px; font-weight:700; }
+    .brand-mark { display:grid; place-items:center; width:36px; height:36px; border-radius:12px; color:#fff; background:linear-gradient(140deg,#796eff,#5148e5); }
+    .nav-menu { display:flex; align-items:center; gap:8px; }
+    .nav-menu a { padding:9px 13px; border-radius:20px; color:var(--muted); text-decoration:none; }
+    .nav-menu a:hover { color:var(--text); background:var(--soft); }
+    .theme-toggle,.menu-toggle { border:1px solid var(--line); color:var(--text); background:var(--card); cursor:pointer; }
+    .theme-toggle { padding:10px 15px; border-radius:20px; }
+    .menu-toggle { display:none; width:42px; height:42px; border-radius:50%; font-size:20px; }
+
+    main { width:min(100%,1000px); margin:0 auto; padding:56px 0 40px; }
+    .page-heading { margin-bottom:26px; }
+    .eyebrow { color:var(--purple); font-size:13px; font-weight:bold; letter-spacing:1.2px; text-transform:uppercase; }
+    h1 { margin:9px 0 6px; font-size:clamp(2.2rem,5vw,3.5rem); letter-spacing:-2px; }
+    .page-heading p { margin:0; color:var(--muted); }
+    .summary { display:grid; grid-template-columns:1.4fr 1fr 1fr; gap:14px; margin-bottom:20px; }
+    .summary-card,.panel { border:1px solid var(--line); border-radius:18px; background:var(--card); box-shadow:var(--shadow); }
+    .summary-card { padding:20px; }
+    .summary-card.primary { color:white; border:0; background:linear-gradient(135deg,#7168ff,#554ce6); }
+    .summary-label { display:block; margin-bottom:10px; color:var(--muted); font-size:13px; }
+    .primary .summary-label { color:rgba(255,255,255,.8); }
+    .summary-value { font-size:clamp(1.55rem,4vw,2.2rem); font-weight:700; letter-spacing:-1px; }
+    .panel { padding:22px; }
+    .content-grid { display:grid; grid-template-columns:340px 1fr; gap:18px; align-items:start; }
+    .panel h2 { margin:0 0 18px; font-size:1.15rem; }
+    .field { margin-bottom:15px; }
+    label { display:block; margin:0 0 7px; font-size:13px; font-weight:700; }
+    input,select { width:100%; min-height:44px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; color:var(--text); background:var(--card); }
+    .add-button { width:100%; min-height:46px; border:0; border-radius:11px; color:white; background:var(--purple); font-weight:700; cursor:pointer; transition:transform .2s,background .2s; }
+    .add-button:hover { transform:translateY(-1px); background:#5149e7; }
+    .list-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
+    .list-head h2 { margin:0; }
+    .filter { width:auto; min-width:130px; min-height:38px; padding:7px 10px; font-size:13px; }
+    .expense-list { display:grid; gap:9px; }
+    .expense-row { display:flex; align-items:center; gap:12px; padding:12px; border:1px solid var(--line); border-radius:13px; }
+    .category-icon { display:grid; flex:0 0 40px; place-items:center; width:40px; height:40px; border-radius:12px; background:var(--soft); font-size:19px; }
+    .expense-info { flex:1; min-width:0; }
+    .expense-title { overflow:hidden; margin:0 0 4px; font-size:14px; font-weight:700; text-overflow:ellipsis; white-space:nowrap; }
+    .expense-meta { color:var(--muted); font-size:12px; }
+    .expense-amount { flex:0 0 auto; font-weight:700; }
+    .delete-button { flex:0 0 auto; width:32px; height:32px; border:0; border-radius:9px; color:#a04f64; background:rgba(200,80,110,.09); cursor:pointer; }
+    .empty { padding:28px 12px; color:var(--muted); text-align:center; }
+    .empty span { display:block; margin-bottom:8px; font-size:30px; }
+    .footer-note { margin:18px 0 0; color:var(--muted); font-size:12px; text-align:center; }
+    @media (max-width:760px) {
+      body { padding:16px; }
+      .menu-toggle { display:block; }
+      .nav-menu { display:none; position:absolute; z-index:5; top:calc(100% + 8px); left:0; right:0; flex-direction:column; align-items:stretch; gap:4px; padding:12px; border:1px solid var(--line); border-radius:18px; background:var(--card); box-shadow:0 16px 38px rgba(30,30,70,.16); }
+      .nav-menu.open { display:flex; }
+      .nav-menu a,.nav-menu .theme-toggle { width:100%; padding:12px; text-align:center; }
+      main { padding-top:38px; }
+      .summary { grid-template-columns:1fr 1fr; }
+      .summary-card.primary { grid-column:1/-1; }
+      .content-grid { grid-template-columns:1fr; }
+    }
+    @media (max-width:420px) { .summary-card { padding:15px; } .panel { padding:16px; } .expense-row { gap:8px; padding:10px; } .expense-amount { font-size:13px; } }
+    @media (prefers-reduced-motion:reduce) { *,*::before,*::after { transition-duration:.01ms!important; } }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <nav class="nav" aria-label="Main navigation">
+      <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">N</span><span>Nimbus</span></a>
+      <button class="menu-toggle" id="menuToggle" type="button" aria-expanded="false" aria-controls="navMenu" aria-label="Open navigation menu">☰</button>
+      <div class="nav-menu" id="navMenu">
+        <a href="#top">Home</a><a href="#tracker">Expenses</a><a href="#history">History</a>
+        <button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false">🌙 Dark mode</button>
+      </div>
+    </nav>
+  </header>
+
+  <main id="top">
+    <div class="page-heading">
+      <span class="eyebrow">A clearer view of your spending</span>
+      <h1>Expense tracker</h1>
+      <p>Add expenses as they happen and keep this month’s spending in view.</p>
+    </div>
+
+    <section class="summary" aria-label="Expense summary">
+      <article class="summary-card primary"><span class="summary-label">Spent this month</span><div class="summary-value" id="monthTotal">₹0</div></article>
+      <article class="summary-card"><span class="summary-label">Expenses this month</span><div class="summary-value" id="monthCount">0</div></article>
+      <article class="summary-card"><span class="summary-label">All recorded</span><div class="summary-value" id="allTotal">₹0</div></article>
+    </section>
+
+    <div class="content-grid" id="tracker">
+      <section class="panel" aria-labelledby="addTitle">
+        <h2 id="addTitle">Add an expense</h2>
+        <form id="expenseForm">
+          <div class="field"><label for="title">What did you spend on?</label><input id="title" name="title" type="text" maxlength="60" placeholder="e.g. Lunch" required></div>
+          <div class="field"><label for="amount">Amount (₹)</label><input id="amount" name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" inputmode="decimal" required></div>
+          <div class="field"><label for="category">Category</label><select id="category" name="category"><option>Food</option><option>Transport</option><option>Shopping</option><option>Bills</option><option>Health</option><option>Entertainment</option><option>Other</option></select></div>
+          <div class="field"><label for="date">Date</label><input id="date" name="date" type="date" required></div>
+          <button class="add-button" type="submit">Add expense</button>
+        </form>
+      </section>
+
+      <section class="panel" id="history" aria-labelledby="historyTitle">
+        <div class="list-head"><h2 id="historyTitle">Recent expenses</h2><select class="filter" id="filter" aria-label="Filter expenses by category"><option value="all">All categories</option><option>Food</option><option>Transport</option><option>Shopping</option><option>Bills</option><option>Health</option><option>Entertainment</option><option>Other</option></select></div>
+        <div class="expense-list" id="expenseList"></div>
+      </section>
+    </div>
+    <p class="footer-note">Your entries are saved in this browser on this device.</p>
+  </main>
+
+  <script>
+    const categories = {
+      Food: '🍽️', Transport: '🚆', Shopping: '🛍️', Bills: '🧾',
+      Health: '💊', Entertainment: '🎟️', Other: '📌'
+    };
+    const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
+    const form = document.querySelector('#expenseForm');
+    const list = document.querySelector('#expenseList');
+    const filter = document.querySelector('#filter');
+    let expenses = [];
+    try { expenses = JSON.parse(localStorage.getItem('nimbus-expenses') || '[]'); } catch (error) { expenses = []; }
+    document.querySelector('#date').value = new Date().toLocaleDateString('en-CA');
+
+    function saveExpenses() {
+      try { localStorage.setItem('nimbus-expenses', JSON.stringify(expenses)); } catch (error) {}
+    }
+    function render() {
+      const now = new Date();
+      const thisMonth = expenses.filter(item => {
+        const date = new Date(item.date + 'T00:00:00');
+        return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
+      });
+      const sum = items => items.reduce((total, item) => total + Number(item.amount), 0);
+      document.querySelector('#monthTotal').textContent = money.format(sum(thisMonth));
+      document.querySelector('#monthCount').textContent = String(thisMonth.length);
+      document.querySelector('#allTotal').textContent = money.format(sum(expenses));
+
+      const visible = expenses
+        .filter(item => filter.value === 'all' || item.category === filter.value)
+        .sort((a, b) => b.date.localeCompare(a.date));
+      list.replaceChildren();
+      if (!visible.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.innerHTML = '<span aria-hidden="true">🧾</span>No expenses here yet.';
+        list.append(empty);
+        return;
+      }
+      visible.forEach(item => {
+        const row = document.createElement('article');
+        row.className = 'expense-row';
+        const icon = document.createElement('span');
+        icon.className = 'category-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.textContent = categories[item.category] || categories.Other;
+        const info = document.createElement('div');
+        info.className = 'expense-info';
+        const title = document.createElement('p');
+        title.className = 'expense-title';
+        title.textContent = item.title;
+        const meta = document.createElement('div');
+        meta.className = 'expense-meta';
+        meta.textContent = `${item.category} · ${new Date(item.date + 'T00:00:00').toLocaleDateString()}`;
+        info.append(title, meta);
+        const amount = document.createElement('span');
+        amount.className = 'expense-amount';
+        amount.textContent = money.format(Number(item.amount));
+        const remove = document.createElement('button');
+        remove.className = 'delete-button';
+        remove.type = 'button';
+        remove.textContent = '×';
+        remove.setAttribute('aria-label', `Delete ${item.title}`);
+        remove.addEventListener('click', () => {
+          expenses = expenses.filter(expense => expense.id !== item.id);
+          saveExpenses();
+          render();
+        });
+        row.append(icon, info, amount, remove);
+        list.append(row);
+      });
+    }
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const data = new FormData(form);
+      const amount = Number(data.get('amount'));
+      if (!Number.isFinite(amount) || amount <= 0) return;
+      expenses.push({
+        id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()),
+        title: String(data.get('title')).trim(),
+        amount,
+        category: String(data.get('category')),
+        date: String(data.get('date'))
+      });
+      saveExpenses();
+      form.reset();
+      document.querySelector('#date').value = new Date().toLocaleDateString('en-CA');
+      render();
+    });
+    filter.addEventListener('change', render);
+    render();
+
+    const menuToggle = document.querySelector('#menuToggle');
+    const navMenu = document.querySelector('#navMenu');
+    menuToggle.addEventListener('click', () => {
+      const open = menuToggle.getAttribute('aria-expanded') !== 'true';
+      menuToggle.setAttribute('aria-expanded', String(open));
+      menuToggle.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+      navMenu.classList.toggle('open', open);
+    });
+    navMenu.querySelectorAll('a').forEach(link => link.addEventListener('click', () => {
+      menuToggle.setAttribute('aria-expanded', 'false');
+      navMenu.classList.remove('open');
+    }));
+
+    const themeToggle = document.querySelector('#themeToggle');
+    function setTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      const dark = theme === 'dark';
+      themeToggle.textContent = dark ? '☀️ Light mode' : '🌙 Dark mode';
+      themeToggle.setAttribute('aria-pressed', String(dark));
+      try { localStorage.setItem('nimbus-theme', theme); } catch (error) {}
+    }
+    let savedTheme = null;
+    try { savedTheme = localStorage.getItem('nimbus-theme'); } catch (error) {}
+    setTheme(savedTheme === 'dark' ? 'dark' : 'light');
+    themeToggle.addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+  </script>
+</body>
+</html>
